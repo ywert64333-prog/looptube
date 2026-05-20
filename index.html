@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LoopTube — YouTube 片段循環播放器 | Loop Player | ループ再生 | 구간반복</title>
+  <meta name="description" content="免費YouTube片段循環播放工具。輸入影片連結，設定開始和結束時間，無限循環播放指定區間。Free YouTube loop player. YouTubeループ再生。YouTube 구간 반복 재생기。">
+  <meta name="keywords" content="YouTube loop,YouTube repeat,YouTube AB repeat,YouTube循環播放,YouTube片段重複,YouTube片段循環,YouTube重複播放,YouTube区間ループ,YouTubeループ再生,YouTube구간반복,YouTube반복재생,loop YouTube video,YouTube section repeat,YouTube loop player">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LoopTube — YouTube 片段循環播放器 | Loop Player">
+  <meta property="og:description" content="設定開始/結束時間，無限循環播放YouTube指定片段。Set start/end time to loop any YouTube video section.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LoopTube — YouTube Loop Player | 片段循環播放器">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "LoopTube",
+    "alternateName": ["YouTube片段循環播放器","YouTubeループ再生","YouTube구간반복","YouTube Loop Player"],
+    "description": "Loop any YouTube video section by setting start and end times. Free, no login required.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Web",
+    "offers": {"@type": "Offer","price": "0","priceCurrency": "USD"}
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #252525;
+      --border: #2e2e2e;
+      --primary: #ff0000;
+      --primary-h: #cc0000;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+      --dim: #555;
+      --success: #00c853;
+      --r: 8px;
+      --r2: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── TOP AD ── */
+    .ad-top {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      min-height: 90px; padding: 8px;
+    }
+    .ad-box {
+      display: flex; align-items: center; justify-content: center;
+      border: 1px dashed var(--border);
+      border-radius: var(--r);
+      background: var(--surface2);
+      color: var(--dim); font-size: 11px; text-align: center;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+      gap: 12px;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .logo-icon {
+      width: 34px; height: 34px; background: var(--primary);
+      border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .logo-text { font-size: 17px; font-weight: 700; color: var(--text); }
+    .logo-text span { color: var(--primary); }
+
+    .lang-switcher { display: flex; gap: 4px; flex-shrink: 0; }
+    .lang-btn {
+      padding: 5px 11px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted);
+      border-radius: 20px; cursor: pointer; font-size: 12px;
+      transition: all .2s; white-space: nowrap;
+    }
+    .lang-btn:hover { border-color: var(--primary); color: var(--text); }
+    .lang-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      max-width: 1180px; margin: 0 auto;
+      padding: 22px 18px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r2);
+      padding: 18px;
+    }
+    .card-label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px;
+    }
+
+    /* URL input */
+    .url-row { display: flex; gap: 8px; }
+    .url-input {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 11px 14px;
+      color: var(--text); font-size: 14px; outline: none; transition: border-color .2s;
+    }
+    .url-input:focus { border-color: var(--primary); }
+    .url-input::placeholder { color: var(--dim); }
+    .btn-load {
+      padding: 11px 18px; background: var(--primary); color: #fff;
+      border: none; border-radius: var(--r); cursor: pointer;
+      font-size: 14px; font-weight: 700; transition: background .2s; white-space: nowrap;
+    }
+    .btn-load:hover { background: var(--primary-h); }
+    .err-msg { font-size: 12px; color: #ff5555; margin-top: 6px; display: none; }
+    .err-msg.on { display: block; }
+
+    /* Video player */
+    .player-wrap {
+      position: relative; padding-bottom: min(56.25%, 280px);
+      background: #000; border-radius: var(--r2);
+      overflow: hidden; border: 1px solid var(--border);
+    }
+    .player-wrap #player,
+    .player-wrap #player iframe {
+      position: absolute; top: 0; left: 0;
+      width: 100% !important; height: 100% !important;
+    }
+    .placeholder {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; color: var(--dim); font-size: 14px; pointer-events: none;
+    }
+    .placeholder-icon { font-size: 44px; opacity: .4; }
+
+    /* Loop controls */
+    .loop-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .loop-badge {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 12px; color: var(--success); font-weight: 700;
+      opacity: 0; transition: opacity .3s;
+    }
+    .loop-badge.on { opacity: 1; }
+    .loop-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+      animation: blink 1.2s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.75)} }
+
+    .time-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .time-field label { font-size: 11px; color: var(--muted); font-weight: 600; display: block; margin-bottom: 5px; }
+    .time-input {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 9px 10px;
+      color: var(--text); font-size: 16px; font-family: monospace; font-weight: 700;
+      text-align: center; outline: none; transition: border-color .2s;
+    }
+    .time-input:focus { border-color: var(--primary); }
+    .btn-cur {
+      width: 100%; margin-top: 5px; padding: 7px 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--r); color: var(--muted);
+      cursor: pointer; font-size: 11px; transition: all .2s;
+    }
+    .btn-cur:hover { border-color: var(--primary); color: var(--primary); }
+    .time-hint { font-size: 11px; color: var(--dim); text-align: center; margin-bottom: 12px; }
+
+    .progress-track { height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; margin-bottom: 12px; }
+    .progress-bar { height: 100%; background: var(--primary); border-radius: 2px; width: 0%; transition: width .1s linear; }
+
+    .loop-btns { display: flex; gap: 8px; }
+    .btn-big {
+      flex: 1; padding: 13px 10px; border: none; border-radius: var(--r);
+      cursor: pointer; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all .2s;
+    }
+    .btn-go { background: linear-gradient(135deg,#ff2020,#cc0000); color: #fff; }
+    .btn-go:hover { background: linear-gradient(135deg,#ff4444,#ff0000); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(255,0,0,.3); }
+    .btn-stop { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-stop:hover { border-color: var(--primary); color: var(--primary); }
+
+    .stats { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--surface2); border-radius: var(--r); padding: 10px 8px; text-align: center; }
+    .stat-val { font-size: 22px; font-weight: 800; color: var(--primary); font-family: monospace; }
+    .stat-lbl { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    .info-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .step { display: flex; gap: 9px; align-items: flex-start; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .step-n { width: 18px; height: 18px; min-width: 18px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+
+    .tips-card { background: rgba(255,0,0,.04); border: 1px solid rgba(255,0,0,.18); border-radius: var(--r2); padding: 14px; }
+    .tips-card h4 { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .tips { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .tips li { font-size: 11px; color: var(--muted); padding-left: 12px; position: relative; }
+    .tips li::before { content: '•'; position: absolute; left: 0; color: var(--primary); }
+
+    /* ── BOTTOM AD ── */
+    .ad-bottom {
+      background: var(--surface); border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      padding: 10px; min-height: 100px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 36px 20px; text-align: center;
+    }
+    .ft-inner { max-width: 760px; margin: 0 auto; }
+    .ft-title { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    .ft-desc { font-size: 12px; color: var(--dim); line-height: 1.9; margin-bottom: 18px; }
+    .ft-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 18px; }
+    .ft-tag { padding: 3px 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; font-size: 11px; color: var(--muted); }
+    .ft-copy { font-size: 11px; color: var(--dim); }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 18px;
+      border-radius: var(--r); font-size: 13px;
+      box-shadow: 0 4px 20px rgba(0,0,0,.5);
+      transition: transform .3s ease; z-index: 999; white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+    #toast.ok { border-color: var(--success); color: var(--success); }
+    #toast.err { border-color: #ff5555; color: #ff5555; }
+
+    @media (max-width: 500px) {
+      .url-row { flex-direction: column; }
+      header { padding: 8px 12px; }
+      .lang-btn { padding: 4px 7px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ TOP BANNER AD ═══════════════════════════════════ -->
+<!--
+  廣告位 1 — Top Leaderboard (728×90 或響應式)
+  Ad Placement 1 — Replace the div below with your Google AdSense / affiliate banner code
+-->
+<div class="ad-top">
+  <div class="ad-box" style="width:min(728px,100%);height:90px;">
+    <!-- INSERT AD CODE HERE (728×90 Leaderboard) -->
+    <span>廣告 · Advertisement</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ HEADER ═══════════════════════════════════ -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">▶</div>
+    <div class="logo-text">Loop<span>Tube</span></div>
+  </a>
+  <nav class="lang-switcher" aria-label="Language / 語言">
+    <button class="lang-btn active" data-lang="zh-TW" onclick="setLang('zh-TW')">繁體中文</button>
+    <button class="lang-btn" data-lang="en" onclick="setLang('en')">English</button>
+    <button class="lang-btn" data-lang="ja" onclick="setLang('ja')">日本語</button>
+  </nav>
+</header>
+
+<!-- ═══════════════════════════════════ MAIN ═══════════════════════════════════ -->
+<main>
+  <div class="wrap">
+
+    <!-- ── LEFT: Player + Controls ── -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- URL input -->
+      <div class="card">
+        <div class="card-label" data-i18n="urlLabel">貼上 YouTube 網址</div>
+        <div class="url-row">
+          <input id="urlInput" type="text" class="url-input"
+            data-i18n-ph="urlPh" placeholder="https://www.youtube.com/watch?v=..."
+            autocomplete="off" spellcheck="false">
+          <button class="btn-load" onclick="loadVideo()" data-i18n="loadBtn">載入影片</button>
+        </div>
+        <div class="err-msg" id="urlErr" data-i18n="urlErr">請輸入有效的 YouTube 網址</div>
+      </div>
+
+      <!-- Video player -->
+      <div class="player-wrap" id="playerWrap">
+        <div class="placeholder" id="placeholder">
+          <div class="placeholder-icon">▶</div>
+          <div data-i18n="phText">貼上網址後按「載入影片」</div>
+        </div>
+        <div id="player"></div>
+      </div>
+
+      <!-- Loop controls -->
+      <div class="card">
+        <div class="loop-header">
+          <div class="card-label" data-i18n="loopLabel" style="margin:0">循環設定</div>
+          <div class="loop-badge" id="loopBadge">
+            <div class="loop-dot"></div>
+            <span data-i18n="loopActive">循環中</span>
+          </div>
+        </div>
+
+        <div class="time-grid">
+          <div class="time-field">
+            <label data-i18n="startLbl">開始時間</label>
+            <input id="startTime" type="text" class="time-input" value="0:00" inputmode="decimal">
+            <button class="btn-cur" onclick="setCur('start')" data-i18n="setCur">設為當前時間</button>
+          </div>
+          <div class="time-field">
+            <label data-i18n="endLbl">結束時間</label>
+            <input id="endTime" type="text" class="time-input" value="0:30" inputmode="decimal">
+            <button class="btn-cur" onclick="setCur('end')" data-i18n="setCur">設為當前時間</button>
+          </div>
+        </div>
+        <div class="time-hint" data-i18n="timeHint">格式：秒數（如 90）或 分:秒（如 1:30）</div>
+
+        <div class="progress-track">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="loop-btns">
+          <button class="btn-big btn-go" onclick="startLoop()" data-i18n="startLoop">↺ 開始循環</button>
+          <button class="btn-big btn-stop" onclick="stopLoop()" data-i18n="stopLoop">✕ 停止</button>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-val" id="loopCount">0</div>
+            <div class="stat-lbl" data-i18n="loopCntLbl">循環次數</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val" id="loopDur">—</div>
+            <div class="stat-lbl" data-i18n="loopDurLbl">區間長度</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- ── RIGHT: Sidebar ── -->
+    <div class="sidebar">
+
+      <!--
+        廣告位 2 — Sidebar 300×250
+        Ad Placement 2 — Replace with your ad code
+      -->
+      <div class="ad-box" style="width:100%;min-height:250px;">
+        <!-- INSERT AD CODE HERE (300×250 Medium Rectangle) -->
+        <span>廣告 · Advertisement</span>
+      </div>
+
+      <!-- How to use -->
+      <div class="card info-card">
+        <h3 data-i18n="howTo">使用方法</h3>
+        <ol class="steps">
+          <li class="step"><span class="step-n">1</span><span data-i18n="s1">複製 YouTube 影片網址，貼入上方輸入框</span></li>
+          <li class="step"><span class="step-n">2</span><span data-i18n="s2">按「載入影片」開始播放</span></li>
+          <li class="step"><span class="step-n">3</span><span data-i18n="s3">設定想要循環的開始和結束時間</span></li>
+          <li class="step"><span class="step-n">4</span><span data-i18n="s4">按「開始循環」，指定區間將自動無限重複</span></li>
+        </ol>
+      </div>
+
+      <!-- Tips -->
+      <div class="tips-card">
+        <h4 data-i18n="tipsTitle">小技巧</h4>
+        <ul class="tips">
+          <li data-i18n="t1">播放時按「設為當前時間」快速設定區間端點</li>
+          <li data-i18n="t2">支援格式：90（秒）或 1:30（分:秒）</li>
+          <li data-i18n="t3">適合語言學習、音樂練習、舞蹈學習</li>
+          <li data-i18n="t4">可暫停後繼續循環，區間設定保持不變</li>
+        </ul>
+      </div>
+
+      <!--
+        廣告位 3 — Sidebar Bottom 300×250
+        Ad Placement 3 — Replace with your ad code
+      -->
+      <div class="ad-box" style="width:100%;min-height:250px;">
+        <!-- INSERT AD CODE HERE (300×250 Medium Rectangle) -->
+        <span>廣告 · Advertisement</span>
+      </div>
+
+    </div><!-- /sidebar -->
+  </div><!-- /wrap -->
+</main>
+
+<!-- ═══════════════════════════════════ BOTTOM BANNER AD ═══════════════════════════════════ -->
+<!--
+  廣告位 4 — Bottom Leaderboard (728×90)
+  Ad Placement 4 — Replace with your ad code
+-->
+<div class="ad-bottom">
+  <div class="ad-box" style="width:min(728px,100%);height:90px;">
+    <!-- INSERT AD CODE HERE (728×90 Leaderboard) -->
+    <span>廣告 · Advertisement</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ FOOTER (SEO) ═══════════════════════════════════ -->
+<footer>
+  <div class="ft-inner">
+    <div class="ft-title">LoopTube — YouTube 片段循環播放器</div>
+    <p class="ft-desc">
+      免費的 YouTube 影片片段循環工具。貼上網址，設定開始和結束時間，即可無限循環播放任意片段。適合語言學習、音樂練習、舞蹈學習。<br>
+      Free YouTube loop player. Paste a URL, set start &amp; end time, and loop any section infinitely. Great for language learning, music &amp; dance practice.<br>
+      YouTubeの特定区間をループ再生できる無料ツール。URLを貼り付けて開始・終了時間を設定するだけで指定区間を無限リピート。語学学習・音楽練習に最適。<br>
+      YouTube 특정 구간을 무한 반복 재생하는 무료 도구. URL을 붙여넣고 시작/종료 시간을 설정하면 해당 구간을 무한 반복합니다. 언어 학습, 음악 연습에 활용하세요.
+    </p>
+    <div class="ft-tags">
+      <span class="ft-tag">YouTube循環播放</span>
+      <span class="ft-tag">YouTube片段重複</span>
+      <span class="ft-tag">YouTube重複播放器</span>
+      <span class="ft-tag">YouTube loop player</span>
+      <span class="ft-tag">YouTube AB repeat</span>
+      <span class="ft-tag">YouTubeループ再生</span>
+      <span class="ft-tag">YouTube区間ループ</span>
+      <span class="ft-tag">YouTube구간반복</span>
+      <span class="ft-tag">YouTube반복재생</span>
+      <span class="ft-tag">loop YouTube video</span>
+    </div>
+    <div class="ft-copy">© 2024 LoopTube · Free YouTube Loop Player · No login required</div>
+  </div>
+</footer>
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════ SCRIPTS ═══════════════════════════════════ -->
+<script>
+// ── i18n ──────────────────────────────────────────────────────
+const T = {
+  'zh-TW': {
+    urlLabel:'貼上 YouTube 網址', urlPh:'https://www.youtube.com/watch?v=...', urlErr:'請輸入有效的 YouTube 網址',
+    loadBtn:'載入影片', phText:'貼上網址後按「載入影片」',
+    loopLabel:'循環設定', loopActive:'循環中',
+    startLbl:'開始時間', endLbl:'結束時間', setCur:'設為當前時間',
+    timeHint:'格式：秒數（如 90）或 分:秒（如 1:30）',
+    startLoop:'↺ 開始循環', stopLoop:'✕ 停止',
+    loopCntLbl:'循環次數', loopDurLbl:'區間長度',
+    howTo:'使用方法',
+    s1:'複製 YouTube 影片網址，貼入上方輸入框',
+    s2:'按「載入影片」開始播放',
+    s3:'設定想要循環的開始和結束時間',
+    s4:'按「開始循環」，指定區間將自動無限重複',
+    tipsTitle:'💡 小技巧',
+    t1:'播放時按「設為當前時間」快速設定區間端點',
+    t2:'支援格式：90（秒）或 1:30（分:秒）',
+    t3:'適合語言學習、音樂練習、舞蹈學習',
+    t4:'可暫停後繼續循環，區間設定保持不變',
+    tLoaded:'影片已載入！', tStart:'循環已開始', tStop:'循環已停止',
+    tSetS:'已設定開始時間', tSetE:'已設定結束時間',
+    tNoVid:'請先載入影片', tBadTime:'請設定有效的時間區間（結束 > 開始）',
+    pageTitle:'LoopTube — YouTube 片段循環播放器 | 設定區間重複播放',
+  },
+  'en': {
+    urlLabel:'Paste YouTube URL', urlPh:'https://www.youtube.com/watch?v=...', urlErr:'Please enter a valid YouTube URL',
+    loadBtn:'Load Video', phText:'Paste a YouTube URL and click "Load Video"',
+    loopLabel:'Loop Settings', loopActive:'Looping',
+    startLbl:'Start Time', endLbl:'End Time', setCur:'Set to Current',
+    timeHint:'Format: seconds (e.g. 90) or min:sec (e.g. 1:30)',
+    startLoop:'↺ Start Loop', stopLoop:'✕ Stop',
+    loopCntLbl:'Loop Count', loopDurLbl:'Duration',
+    howTo:'How to Use',
+    s1:'Copy a YouTube video URL and paste it into the input box',
+    s2:'Click "Load Video" to start playback',
+    s3:'Set your desired start and end times for the loop',
+    s4:'Click "Start Loop" — the section will repeat automatically',
+    tipsTitle:'💡 Tips',
+    t1:'Click "Set to Current" while playing to quickly set loop points',
+    t2:'Supports: 90 (seconds) or 1:30 (min:sec)',
+    t3:'Great for language learning, music and dance practice',
+    t4:'You can pause — loop settings are preserved',
+    tLoaded:'Video loaded!', tStart:'Loop started', tStop:'Loop stopped',
+    tSetS:'Start time set', tSetE:'End time set',
+    tNoVid:'Please load a video first', tBadTime:'End time must be greater than start time',
+    pageTitle:'LoopTube — YouTube Loop Player | Repeat Any Video Section',
+  },
+  'ja': {
+    urlLabel:'YouTube URLを貼り付け', urlPh:'https://www.youtube.com/watch?v=...', urlErr:'有効なYouTube URLを入力してください',
+    loadBtn:'動画を読み込む', phText:'URLを貼り付けて「動画を読み込む」をクリック',
+    loopLabel:'ループ設定', loopActive:'ループ中',
+    startLbl:'開始時間', endLbl:'終了時間', setCur:'現在位置に設定',
+    timeHint:'形式：秒数（例：90）または 分:秒（例：1:30）',
+    startLoop:'↺ ループ開始', stopLoop:'✕ 停止',
+    loopCntLbl:'ループ回数', loopDurLbl:'区間の長さ',
+    howTo:'使い方',
+    s1:'YouTube動画のURLをコピーして入力欄に貼り付ける',
+    s2:'「動画を読み込む」をクリックして再生開始',
+    s3:'ループしたい開始・終了時間を設定する',
+    s4:'「ループ開始」をクリックすると指定区間を繰り返し再生',
+    tipsTitle:'💡 ヒント',
+    t1:'再生中に「現在位置に設定」でループポイントを素早く設定',
+    t2:'形式：90（秒）または 1:30（分:秒）に対応',
+    t3:'語学学習・音楽練習・ダンス練習に最適',
+    t4:'一時停止しても区間設定は保持されます',
+    tLoaded:'動画を読み込みました！', tStart:'ループを開始しました', tStop:'ループを停止しました',
+    tSetS:'開始時間を設定しました', tSetE:'終了時間を設定しました',
+    tNoVid:'先に動画を読み込んでください', tBadTime:'終了時間は開始時間より大きくしてください',
+    pageTitle:'LoopTube — YouTubeループ再生 | 区間を繰り返し再生',
+  }
+};
+
+let lang = 'zh-TW';
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l === 'zh-TW' ? 'zh-TW' : l;
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const v = T[l][el.dataset.i18n];
+    if (v != null) el.textContent = v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const v = T[l][el.dataset.i18nPh];
+    if (v != null) el.placeholder = v;
+  });
+  document.title = T[l].pageTitle;
+  try { localStorage.setItem('lt-lang', l); } catch(e) {}
+}
+
+// ── YouTube IFrame API ─────────────────────────────────────────
+let player = null, ready = false;
+let looping = false, loopTimer = null, seeking = false;
+let loopCount = 0, pendingId = null, pendingT = 0;
+
+(function loadAPI() {
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+})();
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { controls: 1, rel: 0, modestbranding: 1, iv_load_policy: 3 },
+    events: { onReady: onReady }
+  });
+}
+
+function onReady() {
+  ready = true;
+  if (pendingId) { player.loadVideoById({ videoId: pendingId, startSeconds: pendingT }); pendingId = null; }
+}
+
+// ── URL helpers ────────────────────────────────────────────────
+function parseId(url) {
+  const ps = [/[?&]v=([a-zA-Z0-9_-]{11})/, /youtu\.be\/([a-zA-Z0-9_-]{11})/, /embed\/([a-zA-Z0-9_-]{11})/, /shorts\/([a-zA-Z0-9_-]{11})/, /live\/([a-zA-Z0-9_-]{11})/];
+  for (const p of ps) { const m = url.match(p); if (m) return m[1]; }
+  return null;
+}
+function parseUrlT(url) { const m = url.match(/[?&]t=(\d+)/); return m ? +m[1] : 0; }
+
+// ── Time helpers ───────────────────────────────────────────────
+function parseSec(s) {
+  s = String(s).trim();
+  if (!s) return 0;
+  if (s.includes(':')) {
+    const p = s.split(':').map(Number);
+    if (p.length === 3) return p[0]*3600 + p[1]*60 + p[2];
+    return p[0]*60 + (p[1]||0);
+  }
+  return parseFloat(s) || 0;
+}
+function fmtTime(s) { s = Math.floor(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function fmtDur(s) { s = Math.floor(s); if (s < 60) return s + 's'; return `${Math.floor(s/60)}m${s%60}s`; }
+
+// ── Load video ─────────────────────────────────────────────────
+function loadVideo() {
+  const url = document.getElementById('urlInput').value.trim();
+  const errEl = document.getElementById('urlErr');
+  const id = url ? parseId(url) : null;
+  if (!id) { errEl.classList.add('on'); return; }
+  errEl.classList.remove('on');
+
+  const t = parseUrlT(url);
+  document.getElementById('placeholder').style.display = 'none';
+  stopLoop(true);
+  loopCount = 0; document.getElementById('loopCount').textContent = '0';
+
+  if (ready && player) { player.loadVideoById({ videoId: id, startSeconds: t }); }
+  else { pendingId = id; pendingT = t; }
+
+  if (t > 0) document.getElementById('startTime').value = fmtTime(t);
+  toast(T[lang].tLoaded, 'ok');
+}
+
+// ── Loop ───────────────────────────────────────────────────────
+function startLoop() {
+  if (!ready || !player) { toast(T[lang].tNoVid, 'err'); return; }
+  const s = parseSec(document.getElementById('startTime').value);
+  const e = parseSec(document.getElementById('endTime').value);
+  if (e <= s) { toast(T[lang].tBadTime, 'err'); return; }
+
+  document.getElementById('loopDur').textContent = fmtDur(e - s);
+  player.seekTo(s, true);
+  player.playVideo();
+  looping = true;
+  document.getElementById('loopBadge').classList.add('on');
+  if (loopTimer) clearInterval(loopTimer);
+
+  loopTimer = setInterval(() => {
+    if (!looping || !ready) return;
+    try {
+      const cur = player.getCurrentTime();
+      const state = player.getPlayerState();
+      const pct = Math.max(0, Math.min(100, ((cur - s) / (e - s)) * 100));
+      document.getElementById('progressBar').style.width = pct + '%';
+      if (!seeking && state === 1 && cur >= e) {
+        seeking = true;
+        player.seekTo(s, true);
+        loopCount++;
+        document.getElementById('loopCount').textContent = loopCount;
+        setTimeout(() => { seeking = false; }, 400);
+      }
+    } catch(err) {}
+  }, 80);
+
+  toast(T[lang].tStart, 'ok');
+}
+
+function stopLoop(silent) {
+  looping = false;
+  if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+  document.getElementById('loopBadge').classList.remove('on');
+  document.getElementById('progressBar').style.width = '0%';
+  if (!silent && loopCount > 0) toast(T[lang].tStop);
+}
+
+function setCur(which) {
+  if (!ready || !player) { toast(T[lang].tNoVid, 'err'); return; }
+  try {
+    const t = player.getCurrentTime();
+    document.getElementById(which === 'start' ? 'startTime' : 'endTime').value = fmtTime(t);
+    toast(which === 'start' ? T[lang].tSetS : T[lang].tSetE, 'ok');
+  } catch(e) {}
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+let toastTmr;
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast show ' + (type||'');
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ── Init ───────────────────────────────────────────────────────
+document.getElementById('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') loadVideo(); });
+try { setLang(localStorage.getItem('lt-lang') || 'zh-TW'); } catch(e) { setLang('zh-TW'); }
+</script>
+</body>
+</html>
